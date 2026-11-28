@@ -1,0 +1,185 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 640" width="1120" height="640" role="img" aria-label="PhoneBridge System Architecture">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b1018"/>
+      <stop offset="100%" stop-color="#111827"/>
+    </linearGradient>
+    <linearGradient id="winGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#182334"/>
+      <stop offset="100%" stop-color="#121a28"/>
+    </linearGradient>
+    <linearGradient id="tunnelGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#112622"/>
+      <stop offset="100%" stop-color="#0d1d1b"/>
+    </linearGradient>
+    <linearGradient id="andGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#162822"/>
+      <stop offset="100%" stop-color="#101f1b"/>
+    </linearGradient>
+    <marker id="arrowBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#60a5fa"/>
+    </marker>
+    <marker id="arrowGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#4cd68a"/>
+    </marker>
+    <marker id="arrowPurple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#c084fc"/>
+    </marker>
+    <style>
+      .title { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 20px; font-weight: 700; fill: #f3f5f9; }
+      .subtitle { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 12px; fill: #94a3b8; }
+      .sec-title { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 14px; font-weight: 700; fill: #e2e8f0; }
+      .card-title { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 13px; font-weight: 700; fill: #f8fafc; }
+      .card-text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 11px; fill: #9ca3af; }
+      .mono { font-family: "Cascadia Code", "JetBrains Mono", Consolas, monospace; font-size: 10.5px; fill: #cbd5e1; }
+      .badge { font-family: "Cascadia Code", "JetBrains Mono", Consolas, monospace; font-size: 10px; font-weight: 700; }
+    </style>
+  </defs>
+
+  <!-- Canvas -->
+  <rect x="0" y="0" width="1120" height="640" rx="16" fill="url(#bgGrad)" stroke="#243044" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="32" y="40" class="title">PhoneBridge Architecture</text>
+  <text x="32" y="60" class="subtitle">Local-Only Pure Rust Windows Daemon + Zero-Dependency Native Java Android Client (PB01 Protocol)</text>
+  <rect x="850" y="24" width="238" height="28" rx="14" fill="#132a20" stroke="#2d6a4f" stroke-width="1"/>
+  <text x="969" y="42" text-anchor="middle" class="badge" fill="#4cd68a">E2E AES-256-GCM · HKDF-SHA256</text>
+
+  <!-- ==================== LEFT: WINDOWS HOST ==================== -->
+  <rect x="28" y="84" width="336" height="528" rx="12" fill="url(#winGrad)" stroke="#2b3d57" stroke-width="1.5"/>
+  <text x="46" y="110" class="sec-title">WINDOWS HOST (Pure Rust · Win32)</text>
+  <text x="46" y="126" class="mono" fill="#60a5fa">Zero Electron · Zero WebView · Zero Cloud</text>
+
+  <!-- PhoneBridge.exe UI -->
+  <rect x="44" y="142" width="304" height="96" rx="8" fill="#1b2638" stroke="#3b82f6" stroke-width="1.2"/>
+  <text x="58" y="164" class="card-title">PhoneBridge.exe (pb-ui)</text>
+  <rect x="242" y="149" width="94" height="20" rx="10" fill="#1e3a5f"/>
+  <text x="289" y="162" text-anchor="middle" class="badge" fill="#93c5fd">0 MB CLOSED</text>
+  <text x="58" y="184" class="card-text">• On-demand Win32 GDI / DWM dark gallery UI</text>
+  <text x="58" y="200" class="card-text">• Multi-select save, CF_HDROP / CF_DIB copy</text>
+  <text x="58" y="216" class="card-text">• Drag-and-drop (WM_DROPFILES) + QR pairing</text>
+  <text x="58" y="231" class="mono">HTTP 127.0.0.1:47821 + X-PB-Token (ct_eq)</text>
+
+  <!-- Arrow UI <-> Daemon -->
+  <line x1="196" y1="238" x2="196" y2="268" stroke="#60a5fa" stroke-width="1.8" marker-start="url(#arrowBlue)" marker-end="url(#arrowBlue)"/>
+
+  <!-- phone-bridge-daemon.exe -->
+  <rect x="44" y="272" width="304" height="218" rx="8" fill="#162030" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="58" y="294" class="card-title">pb-daemon.exe (Rust)</text>
+  <rect x="228" y="279" width="110" height="20" rx="10" fill="#1e3a5f"/>
+  <text x="283" y="292" text-anchor="middle" class="badge" fill="#93c5fd">EcoQoS · ~4.6 MB</text>
+
+  <rect x="56" y="308" width="280" height="36" rx="6" fill="#0f1724" stroke="#283548"/>
+  <text x="66" y="324" class="mono" fill="#e2e8f0">Win32 Clipboard Listener</text>
+  <text x="66" y="338" class="card-text">AddClipboardFormatListener · SHA-256 Echo Guard</text>
+
+  <rect x="56" y="352" width="280" height="36" rx="6" fill="#0f1724" stroke="#283548"/>
+  <text x="66" y="368" class="mono" fill="#e2e8f0">4-Channel PriorityQueue (1 MiB Cap)</text>
+  <text x="66" y="382" class="card-text">Control &gt; Clipboard &gt; PhotoRpc &gt; PhotoStream</text>
+
+  <rect x="56" y="396" width="280" height="36" rx="6" fill="#0f1724" stroke="#283548"/>
+  <text x="66" y="412" class="mono" fill="#e2e8f0">Zero-Process ADB Smartsocket</text>
+  <text x="66" y="426" class="card-text">127.0.0.1:5037 host:track-devices + reverse</text>
+
+  <rect x="56" y="440" width="280" height="38" rx="6" fill="#0f1724" stroke="#283548"/>
+  <text x="66" y="456" class="mono" fill="#e2e8f0">Local API (:47821) + Temp APK (:47822)</text>
+  <text x="66" y="470" class="card-text">Explorer SendTo · CLI --send-file · 5-min TTL</text>
+
+  <!-- Arrow Daemon -> SHM -->
+  <line x1="196" y1="490" x2="196" y2="516" stroke="#c084fc" stroke-width="1.8" marker-end="url(#arrowPurple)"/>
+
+  <!-- 64-Byte SHM -->
+  <rect x="44" y="520" width="304" height="76" rx="8" fill="#1c152b" stroke="#a855f7" stroke-width="1.2"/>
+  <text x="58" y="542" class="card-title">Lock-Free Shared Memory (pb-proto::shm)</text>
+  <text x="58" y="560" class="mono" fill="#d8b4fe">Local\PhoneBridge.Status (64 B, #[repr(C)])</text>
+  <text x="58" y="578" class="card-text">Seqlock snapshot · state · transport · RTT · battery</text>
+
+  <!-- ==================== CENTER: E2E TRANSPORT FABRIC ==================== -->
+  <rect x="392" y="84" width="336" height="528" rx="12" fill="url(#tunnelGrad)" stroke="#265949" stroke-width="1.5"/>
+  <text x="410" y="110" class="sec-title">PB01 ENCRYPTED TRANSPORT FABRIC</text>
+  <text x="410" y="126" class="mono" fill="#4cd68a">pb-proto (Rust) &lt;===&gt; CryptoProtocol.java</text>
+
+  <!-- Crypto Handshake Box -->
+  <rect x="408" y="142" width="304" height="126" rx="8" fill="#0f211e" stroke="#4cd68a" stroke-width="1.3"/>
+  <text x="422" y="164" class="card-title">Cryptographic Session Layer</text>
+  <text x="422" y="183" class="card-text">1. Pairing: 6-digit code -&gt; PBKDF2-HMAC-SHA256</text>
+  <text x="422" y="198" class="mono">   (60,000 rounds · 5-attempt lockout · 5m TTL)</text>
+  <text x="422" y="216" class="card-text">2. Auth: 32B nonces + mutual HMAC-SHA256 MAC</text>
+  <text x="422" y="233" class="card-text">3. Session Keys: HKDF-SHA256 (C2S / S2C split)</text>
+  <text x="422" y="250" class="card-text">4. Wire: AES-256-GCM + 8B seq AAD (anti-replay)</text>
+
+  <!-- 4-Tier Failover Stack -->
+  <text x="410" y="294" class="sec-title" fill="#fbbf24">4-Tier Automatic Failover &amp; Upgrade</text>
+
+  <!-- Tier 1: USB -->
+  <rect x="408" y="306" width="304" height="60" rx="8" fill="#172330" stroke="#38bdf8" stroke-width="1.3"/>
+  <text x="422" y="326" class="card-title">Priority 3 · USB (adb reverse)</text>
+  <rect x="646" y="313" width="56" height="18" rx="9" fill="#0c4a6e"/>
+  <text x="674" y="325" text-anchor="middle" class="badge" fill="#7dd3fc">FASTEST</text>
+  <text x="422" y="344" class="mono">127.0.0.1:47820 loopback tunnel</text>
+  <text x="422" y="358" class="card-text">Sub-ms RTT · Auto-upgrades over Wi-Fi / BT</text>
+
+  <!-- Tier 2: Wi-Fi -->
+  <rect x="408" y="376" width="304" height="68" rx="8" fill="#1f2419" stroke="#f59e0b" stroke-width="1.3"/>
+  <text x="422" y="396" class="card-title">Priority 2 · Wi-Fi LAN (Outbound)</text>
+  <rect x="626" y="383" width="76" height="18" rx="9" fill="#451a03"/>
+  <text x="664" y="395" text-anchor="middle" class="badge" fill="#fcd34d">PUBLIC WIFI</text>
+  <text x="422" y="414" class="mono">PC outbound UDP PBSCAN1 -&gt; TCP :47823</text>
+  <text x="422" y="430" class="card-text">Works on Public Wi-Fi with zero firewall prompts</text>
+
+  <!-- Tier 3: Tailscale -->
+  <rect x="408" y="454" width="304" height="58" rx="8" fill="#1b1f30" stroke="#818cf8" stroke-width="1.2"/>
+  <text x="422" y="474" class="card-title">Priority 2 · Tailscale Overlay Mesh</text>
+  <text x="422" y="492" class="mono">RFC 6598 CGNAT direct TCP :47820</text>
+  <text x="422" y="505" class="card-text">Cross-subnet / remote office fallback</text>
+
+  <!-- Tier 4: Bluetooth -->
+  <rect x="408" y="522" width="304" height="74" rx="8" fill="#23192d" stroke="#c084fc" stroke-width="1.2"/>
+  <text x="422" y="542" class="card-title">Priority 1 · Bluetooth RFCOMM</text>
+  <rect x="614" y="529" width="88" height="18" rx="9" fill="#3b0764"/>
+  <text x="658" y="541" text-anchor="middle" class="badge" fill="#e9d5ff">5G + NO WIFI</text>
+  <text x="422" y="560" class="mono">Win32 AF_BTH (ws2_32 + bthprops.cpl)</text>
+  <text x="422" y="576" class="card-text">IncrementalFrameReader prevents partial desync</text>
+  <text x="422" y="589" class="card-text">Auto-upgrades back when USB or Wi-Fi returns</text>
+
+  <!-- Bi-directional connectors -->
+  <line x1="364" y1="360" x2="392" y2="360" stroke="#4cd68a" stroke-width="2.2" marker-start="url(#arrowGreen)" marker-end="url(#arrowGreen)"/>
+  <line x1="728" y1="360" x2="756" y2="360" stroke="#4cd68a" stroke-width="2.2" marker-start="url(#arrowGreen)" marker-end="url(#arrowGreen)"/>
+
+  <!-- ==================== RIGHT: ANDROID CLIENT ==================== -->
+  <rect x="756" y="84" width="336" height="528" rx="12" fill="url(#andGrad)" stroke="#235742" stroke-width="1.5"/>
+  <text x="774" y="110" class="sec-title">ANDROID CLIENT (Zero-Dep Java)</text>
+  <text x="774" y="126" class="mono" fill="#34d399">60.6 KB APK · Android 8-16 (API 26-35)</text>
+
+  <!-- PhoneBridgeService -->
+  <rect x="772" y="142" width="304" height="148" rx="8" fill="#132721" stroke="#10b981" stroke-width="1.5"/>
+  <text x="786" y="164" class="card-title">PhoneBridgeService (FGS specialUse)</text>
+  <text x="786" y="184" class="card-text">• Persistent encrypted session &amp; PriorityOutbox</text>
+  <text x="786" y="200" class="card-text">• Inbound LAN TCP :47823 + UDP PBSCAN1</text>
+  <text x="786" y="216" class="card-text">• Bluetooth RFCOMM SDP listener</text>
+  <text x="786" y="232" class="card-text">• Streams up to 2 GB files w/ SHA-256 ACK</text>
+  <text x="786" y="248" class="card-text">• Silent low-noise notification channels</text>
+  <text x="786" y="266" class="mono" fill="#6ee7b7">CryptoProtocol.java · pure javax.crypto</text>
+
+  <!-- Clipboard Subsystem -->
+  <rect x="772" y="304" width="304" height="114" rx="8" fill="#12211d" stroke="#2d6a4f" stroke-width="1.2"/>
+  <text x="786" y="326" class="card-title">Background Clipboard Engine</text>
+  <text x="786" y="346" class="card-text">• ClipboardAccessibilityService (copy triggers)</text>
+  <text x="786" y="362" class="card-text">• ClipboardHelper (1x1 overlay + timestamp gate)</text>
+  <text x="786" y="378" class="card-text">• ClipFileProvider (PNG image clipboard URI)</text>
+  <text x="786" y="394" class="card-text">• Quick Settings Tile + PROCESS_TEXT fallback</text>
+  <text x="786" y="410" class="mono">Zero spurious Android paste toasts</text>
+
+  <!-- Photo & Share Subsystem -->
+  <rect x="772" y="432" width="304" height="84" rx="8" fill="#12211d" stroke="#2d6a4f" stroke-width="1.2"/>
+  <text x="786" y="454" class="card-title">MediaStore Gallery &amp; Share Sheet</text>
+  <text x="786" y="474" class="card-text">• PhotoStore (ContentObserver live push + thumbs)</text>
+  <text x="786" y="490" class="card-text">• ShareReceiveActivity (*/* multi-file to PC)</text>
+  <text x="786" y="506" class="card-text">• Auto-sort: Pictures/PhoneBridge &amp; Download/</text>
+
+  <!-- Provisioning & UI -->
+  <rect x="772" y="530" width="304" height="66" rx="8" fill="#12211d" stroke="#2d6a4f" stroke-width="1.2"/>
+  <text x="786" y="551" class="card-title">MainActivity &amp; ProvisionReceiver</text>
+  <text x="786" y="569" class="card-text">• Programmatic dark UI (zero XML bloat)</text>
+  <text x="786" y="585" class="mono">DUMP-protected 1-click USB provisioning</text>
+</svg>

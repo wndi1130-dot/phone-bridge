@@ -1,0 +1,24 @@
+# Rust build artifacts
+/target
+**/*.rs.bk
+
+# Android APK build outputs & signing material
+/dist/*.apk
+/dist/*.idsig
+*.jks
+*.keystore
+*.p12
+
+# Local runtime state & secrets
+config.json
+config.json.tmp
+api.token
+*.log
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp

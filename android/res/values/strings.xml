@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">PhoneBridge</string>
+    <string name="accessibility_desc">휴대폰에서 복사한 내용을 자동으로 노트북 클립보드에 전달합니다.</string>
+</resources>

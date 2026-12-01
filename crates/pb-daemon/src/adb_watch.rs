@@ -231,6 +231,15 @@ pub fn provision_usb_device(state: &Arc<DaemonState>, serial: &str) -> Result<St
         "SYSTEM_ALERT_WINDOW",
         "allow",
     ]);
+    // Android 13-16 blocks sideloaded APKs from Accessibility settings unless ACCESS_RESTRICTED_SETTINGS is allowed.
+    let _ = run(&[
+        "shell",
+        "appops",
+        "set",
+        pkg,
+        "ACCESS_RESTRICTED_SETTINGS",
+        "allow",
+    ]);
     let _ = run(&[
         "shell",
         "dumpsys",
@@ -241,7 +250,6 @@ pub fn provision_usb_device(state: &Arc<DaemonState>, serial: &str) -> Result<St
 
     // Enable PhoneBridge AccessibilityService for 100% automatic Phone->PC copy detection on Android 13-16
     // (preserves any existing enabled accessibility services!)
-    let acc_comp = "com.phonebridge.app/com.phonebridge.app.ClipboardAccessibilityService";
     let cur_acc = run(&[
         "shell",
         "settings",
@@ -250,13 +258,7 @@ pub fn provision_usb_device(state: &Arc<DaemonState>, serial: &str) -> Result<St
         "enabled_accessibility_services",
     ])
     .unwrap_or_default();
-    let cur_trim = cur_acc.trim();
-    if !cur_trim.contains(acc_comp) {
-        let next_acc = if cur_trim.is_empty() || cur_trim == "null" {
-            acc_comp.to_string()
-        } else {
-            format!("{cur_trim}:{acc_comp}")
-        };
+    if let Some(next_acc) = merge_accessibility_services(&cur_acc) {
         let _ = run(&[
             "shell",
             "settings",
@@ -322,4 +324,66 @@ pub fn provision_usb_device(state: &Arc<DaemonState>, serial: &str) -> Result<St
     ]);
 
     Ok(format!("Installed & paired {model} ({serial})"))
+}
+
+const ACC_COMPONENT_FULL: &str =
+    "com.phonebridge.app/com.phonebridge.app.ClipboardAccessibilityService";
+const ACC_COMPONENT_SHORT: &str = "com.phonebridge.app/.ClipboardAccessibilityService";
+
+/// Merges PhoneBridge's AccessibilityService into Android's colon-delimited
+/// `enabled_accessibility_services` setting without duplicating full/short forms
+/// or overwriting existing third-party services. Returns `None` if already enabled.
+pub fn merge_accessibility_services(current: &str) -> Option<String> {
+    let trimmed = current.trim();
+    if trimmed.is_empty() || trimmed == "null" {
+        return Some(ACC_COMPONENT_FULL.to_string());
+    }
+    let existing: Vec<&str> = trimmed
+        .split(':')
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .collect();
+    if existing.is_empty() {
+        return Some(ACC_COMPONENT_FULL.to_string());
+    }
+    if existing
+        .iter()
+        .any(|&svc| svc == ACC_COMPONENT_FULL || svc == ACC_COMPONENT_SHORT)
+    {
+        return None;
+    }
+    let mut merged = existing.join(":");
+    merged.push(':');
+    merged.push_str(ACC_COMPONENT_FULL);
+    Some(merged)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn merge_accessibility_services_handles_null_existing_and_short_form() {
+        assert_eq!(
+            merge_accessibility_services("null").as_deref(),
+            Some(ACC_COMPONENT_FULL)
+        );
+        assert_eq!(
+            merge_accessibility_services("  \n").as_deref(),
+            Some(ACC_COMPONENT_FULL)
+        );
+        assert_eq!(
+            merge_accessibility_services("com.example.app/.OtherService").as_deref(),
+            Some(
+                "com.example.app/.OtherService:com.phonebridge.app/com.phonebridge.app.ClipboardAccessibilityService"
+            )
+        );
+        assert_eq!(merge_accessibility_services(ACC_COMPONENT_FULL), None);
+        assert_eq!(
+            merge_accessibility_services(
+                "com.example.app/.Other:com.phonebridge.app/.ClipboardAccessibilityService"
+            ),
+            None
+        );
+    }
 }

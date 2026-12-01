@@ -40,7 +40,7 @@ public final class ClipboardCaptureActivity extends Activity {
             handled = true;
             PhoneBridgeService svc = PhoneBridgeService.getInstance();
             if (svc != null && svc.getClipHelper() != null) {
-                boolean ok = svc.getClipHelper().readNowAndEmit();
+                boolean ok = svc.getClipHelper().readNowAndEmit(true);
                 Toast.makeText(this, ok ? "노트북 클립보드로 전송됨" : "전송할 클립보드 내용이 없습니다", Toast.LENGTH_SHORT).show();
             } else {
                 startForegroundService(new Intent(this, PhoneBridgeService.class).setAction(PhoneBridgeService.ACTION_SEND_CLIP));

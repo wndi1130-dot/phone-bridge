@@ -419,6 +419,14 @@ public final class PhoneBridgeService extends Service implements ClipboardHelper
         return clipHelper;
     }
 
+    public void notifyClipModeChanged() {
+        SessionHandle sess = activeSession;
+        if (sess != null) {
+            sendHelloInfo(sess);
+        }
+        sendBroadcast(new Intent("com.phonebridge.app.STATUS_CHANGED").setPackage(getPackageName()));
+    }
+
     public void nudgeReconnect() {
         synchronized (reconnectSignal) {
             reconnectSignal.notifyAll();

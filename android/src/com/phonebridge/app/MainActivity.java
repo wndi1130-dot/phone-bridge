@@ -98,7 +98,8 @@ public final class MainActivity extends Activity {
         Button sendClipBtn = makeButton("PC로 클립보드 보내기", "#3B82F6", "#FFFFFF");
         sendClipBtn.setOnClickListener(v -> {
             PhoneBridgeService svc = PhoneBridgeService.getInstance();
-            if (svc != null && svc.getClipHelper() != null && svc.getClipHelper().readNowAndEmit()) {
+            if (svc != null && PhoneBridgeService.IS_CONNECTED && svc.getClipHelper() != null
+                    && svc.getClipHelper().readNowAndEmit(true)) {
                 Toast.makeText(this, "노트북으로 전송했습니다!", Toast.LENGTH_SHORT).show();
             } else {
                 Toast.makeText(this, "클립보드가 비어 있거나 연결 대기 중입니다", Toast.LENGTH_SHORT).show();
@@ -253,15 +254,32 @@ public final class MainActivity extends Activity {
                    ? checkSelfPermission(Manifest.permission.READ_MEDIA_IMAGES) == PackageManager.PERMISSION_GRANTED
                    : checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED);
         boolean ovOk = Settings.canDrawOverlays(this);
-        boolean logsOk = checkSelfPermission(Manifest.permission.READ_LOGS) == PackageManager.PERMISSION_GRANTED;
+        PhoneBridgeService svc = PhoneBridgeService.getInstance();
+        boolean logsOk = svc != null && svc.getClipHelper() != null
+                ? svc.getClipHelper().isLogcatWatcherActive()
+                : (Build.VERSION.SDK_INT < 33
+                   && checkSelfPermission(Manifest.permission.READ_LOGS) == PackageManager.PERMISSION_GRANTED);
         boolean accOk = ClipboardAccessibilityService.isRunning();
         PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
         boolean batOk = pm != null && pm.isIgnoringBatteryOptimizations(getPackageName());
 
+        String clipDetectLabel;
+        if (accOk && ovOk) {
+            clipDetectLabel = "✓ 자동 (접근성)";
+        } else if (logsOk && ovOk) {
+            clipDetectLabel = "✓ 자동 (READ_LOGS)";
+        } else if (!accOk && Build.VERSION.SDK_INT >= 33) {
+            clipDetectLabel = "✗ 접근성 꺼짐 (3번 설정 필요)";
+        } else if (!ovOk) {
+            clipDetectLabel = "✗ 오버레이 필요 (2번 설정)";
+        } else {
+            clipDetectLabel = "수동 (알림/타일)";
+        }
+
         permSummary.setText(
                 "사진 접근: " + (photoOk ? "✓ 허용" : "✗ 필요")
                         + "  |  오버레이: " + (ovOk ? "✓ 허용" : "✗ 필요")
-                        + "\n복사 감지: " + ((logsOk || accOk) ? ("✓ 자동 (" + (logsOk ? "READ_LOGS" : "접근성") + ")") : "수동 (알림/타일)")
+                        + "\n복사 감지: " + clipDetectLabel
                         + "  |  배터리 제외: " + (batOk ? "✓ 허용" : "권장")
         );
     }

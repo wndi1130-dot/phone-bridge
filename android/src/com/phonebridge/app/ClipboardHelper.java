@@ -55,8 +55,11 @@ public final class ClipboardHelper {
     private volatile byte[] lastSentHash = null;
     private volatile long lastSentAt = 0L;
     private volatile long lastTriggerAt = 0L;
+    private volatile long lastCapturedAt = 0L;
     private volatile long lastSeenClipTimestamp = 0L;
 
+    private Runnable pendingReadTask = null;
+    private Runnable pendingRetryTask = null;
     private Thread logcatThread;
     private Process logcatProc;
     private final ClipboardManager.OnPrimaryClipChangedListener sysListener = this::onSystemClipChanged;
@@ -67,13 +70,21 @@ public final class ClipboardHelper {
         this.cm = (ClipboardManager) this.ctx.getSystemService(Context.CLIPBOARD_SERVICE);
     }
 
+    public boolean isLogcatWatcherActive() {
+        // Android 13+ (API 33+) gates cross-UID logcat behind LogcatManagerService interactive consent,
+        // so background READ_LOGS cannot read system_server / SystemUI clipboard events.
+        if (Build.VERSION.SDK_INT >= 33) return false;
+        return ctx.checkSelfPermission(Manifest.permission.READ_LOGS) == PackageManager.PERMISSION_GRANTED;
+    }
+
     public String describeReadMode() {
         boolean overlay = Settings.canDrawOverlays(ctx);
-        boolean logs = ctx.checkSelfPermission(Manifest.permission.READ_LOGS) == PackageManager.PERMISSION_GRANTED;
+        boolean logs = isLogcatWatcherActive();
         boolean acc = ClipboardAccessibilityService.isRunning();
-        if (overlay && logs) return "auto(overlay+logs)";
+        if (overlay && acc && logs) return "auto(overlay+acc+logs)";
         if (overlay && acc) return "auto(overlay+acc)";
-        if (overlay) return "overlay";
+        if (overlay && logs) return "auto(overlay+logs)";
+        if (overlay) return "overlay-only(acc-off)";
         if (acc) return "accessibility";
         return "manual(tile/notif)";
     }
@@ -81,6 +92,7 @@ public final class ClipboardHelper {
     public void start() {
         if (!running.compareAndSet(false, true)) return;
         main.post(() -> {
+            recordCurrentClipTimestamp();
             try {
                 if (cm != null) cm.addPrimaryClipChangedListener(sysListener);
             } catch (Exception ignored) {}
@@ -91,6 +103,14 @@ public final class ClipboardHelper {
     public void stop() {
         if (!running.compareAndSet(true, false)) return;
         main.post(() -> {
+            if (pendingReadTask != null) {
+                main.removeCallbacks(pendingReadTask);
+                pendingReadTask = null;
+            }
+            if (pendingRetryTask != null) {
+                main.removeCallbacks(pendingRetryTask);
+                pendingRetryTask = null;
+            }
             try {
                 if (cm != null) cm.removePrimaryClipChangedListener(sysListener);
             } catch (Exception ignored) {}
@@ -106,7 +126,7 @@ public final class ClipboardHelper {
     }
 
     private void startLogcatWatcherIfPermitted() {
-        if (ctx.checkSelfPermission(Manifest.permission.READ_LOGS) != PackageManager.PERMISSION_GRANTED) {
+        if (!isLogcatWatcherActive()) {
             return;
         }
         logcatThread = new Thread(() -> {
@@ -124,15 +144,17 @@ public final class ClipboardHelper {
                         String line;
                         while (running.get() && (line = br.readLine()) != null) {
                             String lo = line.toLowerCase();
+                            if (lo.contains("com.phonebridge.app") || lo.contains("denying clipboard access")) {
+                                continue;
+                            }
                             boolean isCopyEvent =
-                                    lo.contains("denying clipboard access to com.phonebridge.app")
-                                    || lo.contains("copy toast is shown")
+                                    lo.contains("copy toast is shown")
                                     || lo.contains("setprimaryclip")
                                     || lo.contains("adddata")
-                                    || (lo.contains("clip") && (lo.contains("copy") || lo.contains("save") || lo.contains("change")));
+                                    || (lo.contains("clip") && (lo.contains("copy") || lo.contains("save")));
                             if (isCopyEvent) {
-                                if (System.currentTimeMillis() - lastRemoteAt < 350) continue;
-                                triggerBackgroundRead(90);
+                                if (System.currentTimeMillis() - lastRemoteAt < 600) continue;
+                                triggerBackgroundRead(90, false);
                             }
                         }
                     }
@@ -153,30 +175,54 @@ public final class ClipboardHelper {
     private void onSystemClipChanged() {
         if (System.currentTimeMillis() - lastRemoteAt < 350) return;
         if (!readNowAndEmit()) {
-            triggerBackgroundRead(60);
+            triggerBackgroundRead(60, false);
         }
     }
 
     public void triggerBackgroundRead(long delayMs) {
+        triggerBackgroundRead(delayMs, false);
+    }
+
+    public void triggerBackgroundRead(long delayMs, boolean retryIfUnchanged) {
         long now = System.currentTimeMillis();
         if (now - lastRemoteAt < 600) return;
-        if (now - lastTriggerAt < 700) return;
+        if (now - lastCapturedAt < 500) return;
+        if (now - lastTriggerAt < 180) return;
         lastTriggerAt = now;
 
-        main.postDelayed(() -> {
+        main.post(() -> {
             if (!running.get()) return;
-            if (readNowAndEmit()) return;
-            if (Settings.canDrawOverlays(ctx)) {
-                readViaTransientOverlay();
+            if (pendingRetryTask != null) {
+                main.removeCallbacks(pendingRetryTask);
+                pendingRetryTask = null;
             }
-        }, delayMs);
+            if (pendingReadTask != null) {
+                main.removeCallbacks(pendingReadTask);
+            }
+            final Runnable task = () -> {
+                pendingReadTask = null;
+                if (!running.get()) return;
+                if (System.currentTimeMillis() - lastRemoteAt < 600) return;
+                if (System.currentTimeMillis() - lastCapturedAt < 500) return;
+                if (readNowAndEmit()) return;
+                if (Settings.canDrawOverlays(ctx)) {
+                    readViaTransientOverlay(retryIfUnchanged);
+                }
+            };
+            pendingReadTask = task;
+            main.postDelayed(task, Math.max(0L, delayMs));
+        });
     }
 
     public void readInForegroundNow() {
-        main.post(this::readNowAndEmit);
+        main.post(() -> readNowAndEmit(false));
     }
 
     public boolean readNowAndEmit() {
+        return readNowAndEmit(false);
+    }
+
+    public boolean readNowAndEmit(boolean force) {
         if (cm == null) return false;
         try {
             // Check metadata FIRST: getPrimaryClipDescription() NEVER triggers Android 12-16's
@@ -185,25 +231,31 @@ public final class ClipboardHelper {
             if (desc == null) return false;
             CharSequence lbl = desc.getLabel();
             long ts = desc.getTimestamp();
-            if ("PhoneBridge".equals(lbl) || "PhoneBridge Image".equals(lbl)) {
-                if (ts > 0) lastSeenClipTimestamp = ts;
-                return true;
-            }
-            if (ts > 0 && ts == lastSeenClipTimestamp) {
-                // Clipboard unchanged since last read -> skip getPrimaryClip() so zero toast appears!
-                return true;
+            if (!force) {
+                if ("PhoneBridge".equals(lbl) || "PhoneBridge Image".equals(lbl)) {
+                    if (ts > 0) lastSeenClipTimestamp = ts;
+                    return true;
+                }
+                if (ts > 0 && ts == lastSeenClipTimestamp) {
+                    // Clipboard unchanged since last read -> skip getPrimaryClip() so zero toast appears!
+                    return true;
+                }
             }
 
             ClipData clip = cm.getPrimaryClip();
             if (clip == null || clip.getItemCount() == 0) return false;
             if (ts > 0) lastSeenClipTimestamp = ts;
-            return processClipData(clip);
+            boolean ok = processClipData(clip, force);
+            if (ok) {
+                lastCapturedAt = System.currentTimeMillis();
+            }
+            return ok;
         } catch (Exception e) {
             return false;
         }
     }
 
-    private boolean processClipData(ClipData clip) {
+    private boolean processClipData(ClipData clip, boolean force) {
         ClipData.Item item = clip.getItemAt(0);
         if (item == null) return false;
 
@@ -239,7 +291,7 @@ public final class ClipboardHelper {
                     }
                     byte[] png = baos.toByteArray();
                     if (png.length > 0 && png.length <= 10 * 1024 * 1024) {
-                        emitImageIfNew(png);
+                        emitImageIfNew(png, force);
                         return true;
                     }
                 }
@@ -251,28 +303,32 @@ public final class ClipboardHelper {
         if (cs != null) {
             String text = cs.toString().replace("\r\n", "\n");
             if (!text.isEmpty() && text.length() <= 1_000_000) {
-                emitTextIfNew(text);
+                emitTextIfNew(text, force);
                 return true;
             }
         }
         return false;
     }
 
-    private void emitTextIfNew(String text) {
+    private void emitTextIfNew(String text, boolean force) {
         byte[] hash = CryptoProtocol.sha256(text.getBytes(StandardCharsets.UTF_8));
         long now = System.currentTimeMillis();
-        if (lastRemoteHash != null && Arrays.equals(lastRemoteHash, hash) && now - lastRemoteAt < 3000) return;
-        if (lastSentHash != null && Arrays.equals(lastSentHash, hash) && now - lastSentAt < 1200) return;
+        if (!force) {
+            if (lastRemoteHash != null && Arrays.equals(lastRemoteHash, hash) && now - lastRemoteAt < 3000) return;
+            if (lastSentHash != null && Arrays.equals(lastSentHash, hash) && now - lastSentAt < 1200) return;
+        }
         lastSentHash = hash;
         lastSentAt = now;
         listener.onLocalClipText(text, hash);
     }
 
-    private void emitImageIfNew(byte[] png) {
+    private void emitImageIfNew(byte[] png, boolean force) {
         byte[] hash = CryptoProtocol.sha256(png);
         long now = System.currentTimeMillis();
-        if (lastRemoteHash != null && Arrays.equals(lastRemoteHash, hash) && now - lastRemoteAt < 3000) return;
-        if (lastSentHash != null && Arrays.equals(lastSentHash, hash) && now - lastSentAt < 1500) return;
+        if (!force) {
+            if (lastRemoteHash != null && Arrays.equals(lastRemoteHash, hash) && now - lastRemoteAt < 3000) return;
+            if (lastSentHash != null && Arrays.equals(lastSentHash, hash) && now - lastSentAt < 1500) return;
+        }
         lastSentHash = hash;
         lastSentAt = now;
         listener.onLocalClipImage(png, hash);
@@ -282,8 +338,8 @@ public final class ClipboardHelper {
      * Spawns a 1x1 invisible focusable TYPE_APPLICATION_OVERLAY view for ~20ms to acquire window focus,
      * reads the Android 10+ protected clipboard cleanly, and removes the view immediately.
      */
-    private void readViaTransientOverlay() {
-        if (!overlayBusy.compareAndSet(false, true)) return;
+    private void readViaTransientOverlay(boolean retryIfUnchanged) {
+        if (!running.get() || !overlayBusy.compareAndSet(false, true)) return;
         WindowManager wm = (WindowManager) ctx.getSystemService(Context.WINDOW_SERVICE);
         if (wm == null) {
             overlayBusy.set(false);
@@ -309,15 +365,63 @@ public final class ClipboardHelper {
             public void onWindowFocusChanged(boolean hasWindowFocus) {
                 super.onWindowFocusChanged(hasWindowFocus);
                 if (hasWindowFocus && done.compareAndSet(false, true)) {
+                    ClipData captured = null;
+                    long capturedTs = 0L;
+                    boolean unchanged = false;
                     try {
-                        readNowAndEmit();
-                    } finally {
-                        final View self = this;
-                        main.post(() -> {
-                            try { wm.removeViewImmediate(self); } catch (Exception ignored) {}
-                            overlayBusy.set(false);
-                        });
-                    }
+                        if (cm != null) {
+                            ClipDescription desc = cm.getPrimaryClipDescription();
+                            if (desc != null) {
+                                CharSequence lbl = desc.getLabel();
+                                long ts = desc.getTimestamp();
+                                boolean own = "PhoneBridge".equals(lbl) || "PhoneBridge Image".equals(lbl);
+                                boolean same = ts > 0 && ts == lastSeenClipTimestamp;
+                                if (own) {
+                                    if (ts > 0) lastSeenClipTimestamp = ts;
+                                } else if (same) {
+                                    unchanged = true;
+                                } else {
+                                    captured = cm.getPrimaryClip();
+                                    capturedTs = ts;
+                                }
+                            }
+                        }
+                    } catch (Exception ignored) {}
+
+                    final View self = this;
+                    final ClipData clipToSend = captured;
+                    final long tsToSend = capturedTs;
+                    final boolean wasUnchanged = unchanged;
+                    main.post(() -> {
+                        try { wm.removeViewImmediate(self); } catch (Exception ignored) {}
+                        overlayBusy.set(false);
+                        if (clipToSend != null && clipToSend.getItemCount() > 0) {
+                            if (pendingRetryTask != null) {
+                                main.removeCallbacks(pendingRetryTask);
+                                pendingRetryTask = null;
+                            }
+                            if (tsToSend > 0) lastSeenClipTimestamp = tsToSend;
+                            if (processClipData(clipToSend, false)) {
+                                lastCapturedAt = System.currentTimeMillis();
+                            }
+                        } else if (wasUnchanged && retryIfUnchanged && running.get()) {
+                            if (pendingRetryTask != null) {
+                                main.removeCallbacks(pendingRetryTask);
+                            }
+                            final Runnable retry = () -> {
+                                pendingRetryTask = null;
+                                if (!running.get()) return;
+                                long now = System.currentTimeMillis();
+                                if (now - lastRemoteAt < 600 || now - lastCapturedAt < 500) return;
+                                if (readNowAndEmit()) return;
+                                if (Settings.canDrawOverlays(ctx)) {
+                                    readViaTransientOverlay(false);
+                                }
+                            };
+                            pendingRetryTask = retry;
+                            main.postDelayed(retry, 350);
+                        }
+                    });
                 }
             }
         };

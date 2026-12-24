@@ -106,20 +106,22 @@ cargo build --release --workspace -j 2
 산출물: `target\release\phone-bridge-daemon.exe` (~1.30 MiB), `target\release\PhoneBridge.exe` (~1.03 MiB)
 
 ### 2. 60.6 KiB 무의존성 Android APK 빌드
+`powershell -NoProfile -ExecutionPolicy Bypass -File …`는 그 한 번의 실행에만 적용되며 PC의 실행 정책은 바뀌지 않습니다.
+
 서명용 키스토어 비밀번호를 환경변수로 지정하고 빌드합니다(최초 1회 `%LOCALAPPDATA%\PhoneBridge\phonebridge-release.jks` 생성, 이후 업데이트 시 앱 권한 유지):
 ```powershell
 $env:PB_KEYSTORE_PASS = "<로컬-키스토어-비밀번호>"
-.\scripts\build-apk.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\build-apk.ps1
 ```
 산출물: `dist\PhoneBridge.apk` (~60.6 KiB)
 
 ### 3. Windows 설치 및 데몬 시작
 ```powershell
 # %LOCALAPPDATA%\PhoneBridge 설치, HKCU 로그인 자동 시작 등록, 바탕화면 바로가기 생성, 데몬 기동
-.\scripts\install.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\install.ps1
 
 # (선택) Windows 탐색기 "보내기" 및 파일 우클릭 컨텍스트 메뉴 등록 (HKCU 전용, 관리자 권한 불필요)
-.\scripts\register-shell-menu.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\register-shell-menu.ps1
 ```
 
 ### 4. Android 휴대폰 연결 (15초)
@@ -150,7 +152,7 @@ cargo test --workspace -j 2
 cargo run --release -j 2 -p pb-proto --example bench
 
 # 실기기 연결 E2E 통합 테스트
-.\scripts\e2e-test.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\e2e-test.ps1
 ```
 
 ---

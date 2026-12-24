@@ -106,20 +106,22 @@ cargo build --release --workspace -j 2
 Outputs `target\release\phone-bridge-daemon.exe` (~1.30 MiB) and `target\release\PhoneBridge.exe` (~1.03 MiB).
 
 ### 2. Build the 60.6 KiB Android APK (Zero-Dependency)
+`powershell -NoProfile -ExecutionPolicy Bypass -File …` applies to that one run only; it does not change the execution policy of the PC.
+
 Set a signing keystore password (created once in `%LOCALAPPDATA%\PhoneBridge\phonebridge-release.jks` so future updates preserve Android permissions):
 ```powershell
 $env:PB_KEYSTORE_PASS = "<choose-a-strong-local-keystore-password>"
-.\scripts\build-apk.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\build-apk.ps1
 ```
 Output: `dist\PhoneBridge.apk` (~60.6 KiB).
 
 ### 3. Install & Start on Windows
 ```powershell
 # Installs to %LOCALAPPDATA%\PhoneBridge, registers HKCU login autostart, creates Desktop shortcut, starts daemon
-.\scripts\install.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\install.ps1
 
 # Optional: register Windows Explorer "Send To" and file right-click context menu (HKCU only, no admin)
-.\scripts\register-shell-menu.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\register-shell-menu.ps1
 ```
 
 ### 4. Pair Your Android Phone (15 Seconds)
@@ -150,7 +152,7 @@ cargo test --workspace -j 2
 cargo run --release -j 2 -p pb-proto --example bench
 
 # Live end-to-end test suite against a connected Android phone
-.\scripts\e2e-test.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\e2e-test.ps1
 ```
 
 ---

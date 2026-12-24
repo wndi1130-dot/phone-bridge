@@ -64,7 +64,7 @@ cargo run --release -j 2 -p pb-proto --example bench
 
 # Build 60.6 KB Android APK (requires Android SDK 35 + JDK 11+ + signing env vars)
 $env:PB_KEYSTORE_PASS = "<your-keystore-password>"
-.\scripts\build-apk.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\build-apk.ps1
 ```
 
 On Linux/macOS, `pb-proto` has zero Windows dependencies and can be checked independently:

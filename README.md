@@ -106,7 +106,7 @@ cargo build --release --workspace -j 2
 Outputs `target\release\phone-bridge-daemon.exe` (~1.30 MiB) and `target\release\PhoneBridge.exe` (~1.03 MiB).
 
 ### 2. Build the 60.6 KiB Android APK (Zero-Dependency)
-`powershell -NoProfile -ExecutionPolicy Bypass -File …` applies to that command window only; it does not change the execution policy of the PC.
+`powershell -NoProfile -ExecutionPolicy Bypass -File …` applies to that one run only; it does not change the execution policy of the PC.
 
 Set a signing keystore password (created once in `%LOCALAPPDATA%\PhoneBridge\phonebridge-release.jks` so future updates preserve Android permissions):
 ```powershell

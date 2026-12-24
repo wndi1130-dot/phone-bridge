@@ -106,7 +106,7 @@ cargo build --release --workspace -j 2
 산출물: `target\release\phone-bridge-daemon.exe` (~1.30 MiB), `target\release\PhoneBridge.exe` (~1.03 MiB)
 
 ### 2. 60.6 KiB 무의존성 Android APK 빌드
-`powershell -NoProfile -ExecutionPolicy Bypass -File …`는 그 명령 창에서만 적용되는 설정이며 PC의 실행 정책은 바뀌지 않습니다.
+`powershell -NoProfile -ExecutionPolicy Bypass -File …`는 그 한 번의 실행에만 적용되며 PC의 실행 정책은 바뀌지 않습니다.
 
 서명용 키스토어 비밀번호를 환경변수로 지정하고 빌드합니다(최초 1회 `%LOCALAPPDATA%\PhoneBridge\phonebridge-release.jks` 생성, 이후 업데이트 시 앱 권한 유지):
 ```powershell
